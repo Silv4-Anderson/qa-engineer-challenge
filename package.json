@@ -1,0 +1,32 @@
+{
+  "name": "qa-engineer-challenge",
+  "version": "1.0.0",
+  "description": "Projeto de automação de testes E2E – Avaliação Técnica QA Engineer",
+  "private": true,
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "cy:run:login": "cypress run --spec 'cypress/e2e/features/login/**/*.feature'",
+    "cy:run:checkout": "cypress run --spec 'cypress/e2e/features/checkout/**/*.feature'",
+    "cy:run:headed": "cypress run --headed --no-exit",
+    "report:merge": "mochawesome-merge reports/*.json -o reports/merged.json",
+    "report:generate": "marge reports/merged.json -f report -o reports",
+    "report:full": "npm run cy:run && npm run report:merge && npm run report:generate",
+    "lint": "eslint cypress --ext .js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "^20.0.0",
+    "@bahmutov/cypress-esbuild-preprocessor": "^2.2.0",
+    "cypress": "^13.6.0",
+    "cypress-mochawesome-reporter": "^3.8.0",
+    "esbuild": "^0.20.0",
+    "mochawesome": "^7.1.3",
+    "mochawesome-merge": "^4.3.0",
+    "mochawesome-report-generator": "^6.2.0"
+  },
+  "cypress-cucumber-preprocessor": {
+    "nonGlobalStepDefinitions": true,
+    "stepDefinitions": "cypress/e2e/features/**/*.steps.js"
+  }
+}

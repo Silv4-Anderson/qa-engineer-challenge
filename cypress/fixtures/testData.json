@@ -1,0 +1,44 @@
+{
+  "validUser": {
+    "username": "standard_user",
+    "password": "secret_sauce"
+  },
+  "lockedUser": {
+    "username": "locked_out_user",
+    "password": "secret_sauce"
+  },
+  "invalidUser": {
+    "username": "naoexiste@exemplo.com",
+    "password": "SenhaErrada999"
+  },
+  "wrongPassword": {
+    "username": "standard_user",
+    "password": "senhaerrada"
+  },
+  "shippingValid": {
+    "firstName": "João",
+    "lastName": "Silva",
+    "zipCode": "01310-100"
+  },
+  "shippingMissingFirstName": {
+    "firstName": "",
+    "lastName": "Silva",
+    "zipCode": "01310-100"
+  },
+  "shippingMissingLastName": {
+    "firstName": "João",
+    "lastName": "",
+    "zipCode": "01310-100"
+  },
+  "shippingMissingZip": {
+    "firstName": "João",
+    "lastName": "Silva",
+    "zipCode": ""
+  },
+  "products": {
+    "backpack": "Sauce Labs Backpack",
+    "bikeLight": "Sauce Labs Bike Light",
+    "fleeceJacket": "Sauce Labs Fleece Jacket",
+    "boltShirt": "Sauce Labs Bolt T-Shirt"
+  }
+}

@@ -1,0 +1,161 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# .gitlab-ci.yml – Pipeline de Testes E2E com Cypress + Cucumber
+# Projeto: qa-engineer-challenge
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Imagem base com Node.js + Cypress pré-instalado
+image: cypress/browsers:node-20.9.0-chrome-118.0.5993.88-1-ff-118.0.2-edge-118.0.2088.46-1
+
+# ── Variáveis globais ──────────────────────────────────────────────────────────
+variables:
+  CYPRESS_CACHE_FOLDER: "$CI_PROJECT_DIR/.cache/Cypress"
+  NODE_VERSION: "20"
+  REPORTS_DIR: "reports"
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+# ── Cache de dependências ──────────────────────────────────────────────────────
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm
+    - .cache/Cypress
+    - node_modules
+
+# ── Estágios do pipeline ───────────────────────────────────────────────────────
+stages:
+  - install
+  - test
+  - report
+  - deploy
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ESTÁGIO 1 – Instalação de dependências
+# ──────────────────────────────────────────────────────────────────────────────
+install:dependencies:
+  stage: install
+  script:
+    - node --version
+    - npm --version
+    - npm ci --prefer-offline
+    - npx cypress verify
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ESTÁGIO 2 – Execução dos testes
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Job: testes de Login (Parte 1 – Tarefa 1)
+test:login:
+  stage: test
+  needs: [install:dependencies]
+  script:
+    - npm run cy:run:login
+  after_script:
+    - echo "Login tests finished – exit code $CI_JOB_STATUS"
+  artifacts:
+    when: always
+    paths:
+      - cypress/screenshots/
+      - cypress/videos/
+      - reports/
+    reports:
+      junit: reports/*.xml
+    expire_in: 7 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# Job: testes de Checkout (Parte 1 – Tarefa 2)
+test:checkout:
+  stage: test
+  needs: [install:dependencies]
+  script:
+    - npm run cy:run:checkout
+  after_script:
+    - echo "Checkout tests finished – exit code $CI_JOB_STATUS"
+  artifacts:
+    when: always
+    paths:
+      - cypress/screenshots/
+      - cypress/videos/
+      - reports/
+    reports:
+      junit: reports/*.xml
+    expire_in: 7 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# Job: suite completa (usado em schedules noturnos / branches main)
+test:full:
+  stage: test
+  needs: [install:dependencies]
+  script:
+    - npm run cy:run
+  after_script:
+    - echo "Full test suite finished – exit code $CI_JOB_STATUS"
+  artifacts:
+    when: always
+    paths:
+      - cypress/screenshots/
+      - cypress/videos/
+      - reports/
+    reports:
+      junit: reports/*.xml
+    expire_in: 30 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ESTÁGIO 3 – Geração do relatório consolidado
+# ──────────────────────────────────────────────────────────────────────────────
+report:generate:
+  stage: report
+  needs:
+    - job: test:login
+      optional: true
+    - job: test:checkout
+      optional: true
+    - job: test:full
+      optional: true
+  script:
+    - npm run report:merge || true
+    - npm run report:generate || true
+    - echo "Relatório disponível em $REPORTS_DIR/"
+  artifacts:
+    when: always
+    paths:
+      - reports/
+    expose_as: "Cypress HTML Report"
+    expire_in: 30 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ESTÁGIO 4 – Deploy do relatório (GitLab Pages)
+# ──────────────────────────────────────────────────────────────────────────────
+pages:
+  stage: deploy
+  needs: [report:generate]
+  script:
+    - mkdir -p public
+    - cp -r reports/* public/ || true
+    - echo "Relatório publicado em GitLab Pages"
+  artifacts:
+    paths:
+      - public
+    expire_in: 30 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
