@@ -66,3 +66,16 @@ report:generate:
     paths:
       - reports/
     expire_in: 30 days
+
+test:navigation:
+  stage: test
+  needs: [install:dependencies]
+  script:
+    - npx cypress run --spec 'cypress/e2e/features/navigation/**/*.feature'
+  artifacts:
+    when: always
+    paths:
+      - cypress/screenshots/
+      - cypress/videos/
+      - reports/
+    expire_in: 7 days
